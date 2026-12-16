@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>inDrive — Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="ambient-glow"></div>
+
+    <header class="topbar">
+        <div class="brand">
+            <div class="logo-box">inDrive</div>
+            <div class="brand-text">
+                <h1>Command Center</h1>
+                <span class="subtitle">Telemetría & Seguridad Operativa</span>
+            </div>
+        </div>
+        <div class="connection-status">
+            <div id="network-indicator" class="status-pill online">
+                <span class="pulse-dot"></span>
+                <span class="status-text">Señal GPS Óptima</span>
+            </div>
+            <button id="toggle-network-btn" class="btn btn-glass">Simular Pérdida de Señal</button>
+        </div>
+            <div id="panic-banner" class="panic-banner hidden">
+        <div class="siren-lights">
+            <span class="light-red"></span>
+            <span class="light-blue"></span>
+        </div>
+        <div class="panic-banner-text">
+            <strong>PROTOCOLO DE PÁNICO ACTIVO</strong>
+            <span>• CENTRAL NOTIFICADA Y PATRULLA EN CAMINO •</span>
+        </div>
+        <button class="btn btn-sm btn-panic-stop" onclick="resetSecurity()">Desactivar Alerta</button>
+    </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <!-- MÓDULO 1: SEGURIDAD -->
+        <section class="card" id="security-module">
+            <div class="card-header">
+                <div class="title-group">
+                    <span class="module-num">01</span>
+                    <h2>Seguridad & Biometría</h2>
+                </div>
+                <span id="driver-verified-badge" class="tag tag-success">● Biometría Activa</span>
+            </div>
+
+            <div class="driver-profile">
+                <div class="avatar" id="drv-avatar">CM</div>
+                <div class="driver-details">
+                    <h3 id="drv-name">Carlos Mendoza</h3>
+                    <p><span id="drv-vehicle">Chevrolet Onix</span> • <span id="drv-plate">ABC-123</span></p>
+                </div>
+                <div class="route-badge-box">
+                    <span class="label">Estado de Ruta</span>
+                    <span id="route-status" class="text-ok">En ruta autorizada</span>
+                </div>
+            </div>
+
+
+            <div class="actions-grid">
+                <button class="btn btn-lime" onclick="runBiometricCheck(0.95)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                    Validar Rostro (95%)
+                </button>
+                <button class="btn btn-amber" onclick="runBiometricCheck(0.45)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    Simular Suplantación
+                </button>
+            </div>
+
+            <div class="panic-zone">
+                <button id="panic-btn" class="btn btn-panic" onclick="triggerPanic()">
+                    <span class="panic-ring"></span>
+                    ACTIVAR PROTOCOLO DE PÁNICO
+                </button>
+                <button class="btn btn-ghost" onclick="resetSecurity()" title="Restablecer sistema">
+                    Reset
+                </button>
+            </div>
+        </section>
+
+        <!-- MÓDULO 2: RADAR & DEAD RECKONING -->
+        <section class="card" id="geo-module">
+            <div class="card-header">
+                <div class="title-group">
+                    <span class="module-num">02</span>
+                    <h2>Radar & Dead Reckoning</h2>
+                </div>
+                <span id="cache-badge" class="tag tag-mono">Caché: 0 pts</span>
+            </div>
+
+            <div class="radar-container">
+                <canvas id="mapCanvas" width="680" height="280"></canvas>
+                <div class="map-hud">
+                    <div class="hud-pill"><span>DISTANCIA</span><strong id="hud-dist">1.1 km</strong></div>
+                    <div class="hud-pill"><span>VELOCIDAD</span><strong id="hud-speed">40 km/h</strong></div>
+                    <div class="hud-pill"><span>TRÁFICO</span><strong id="hud-traffic" class="t-ok">Fluido</strong></div>
+                </div>
+                <div class="telemetry-bar">
+                    <div class="telemetry-item">
+                        <span class="t-label">LATITUD</span>
+                        <span class="t-val" id="lat-val">4.609700</span>
+                    </div>
+                    <div class="telemetry-item">
+                        <span class="t-label">LONGITUD</span>
+                        <span class="t-val" id="lng-val">-74.081700</span>
+                    </div>
+                    <div class="telemetry-item">
+                        <span class="t-label">MODO</span>
+                        <span class="t-val highlight" id="tracking-mode">GPS Directo</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions-grid four-cols">
+                <button class="btn btn-lime" onclick="simulateMovement(false)">Avanzar Ruta</button>
+                <button class="btn btn-glass" id="autopilot-btn" onclick="toggleAutoPilot()">Auto-Piloto</button>
+                <button class="btn btn-amber" onclick="simulateMovement(true)">Desvío (+600m)</button>
+                <button class="btn btn-glass" onclick="syncOfflineCache()">Sincronizar</button>
+            </div>
+
+        </section>
+
+        <!-- MÓDULO 3: NOTIFICACIONES -->
+        <section class="card full-width" id="notifications-module">
+            <div class="card-header wrap-header">
+                <div class="title-group">
+                    <span class="module-num">03</span>
+                    <h2>Centro de Eventos Unificado</h2>
+                </div>
+                
+                <div class="toolbar">
+                    <div class="toggles-group">
+                        <label class="toggle-chip">
+                            <input type="checkbox" id="pref-critical" checked onchange="updatePreferences()">
+                            <span>Críticas</span>
+                        </label>
+                        <label class="toggle-chip">
+                            <input type="checkbox" id="pref-operational" checked onchange="updatePreferences()">
+                            <span>Operativas</span>
+                        </label>
+                        <label class="toggle-chip">
+                            <input type="checkbox" id="pref-promo" onchange="updatePreferences()">
+                            <span>Promos</span>
+                        </label>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button class="btn btn-glass btn-sm" onclick="simulateSpamNotifications()">+ Ráfaga</button>
+                        <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Limpiar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-tabs">
+                <button class="tab active" onclick="setFilter('all', this)">Todas</button>
+                <button class="tab" onclick="setFilter('critical', this)">Críticas del Viaje</button>
+                <button class="tab" onclick="setFilter('operational', this)">Operativas</button>
+                <button class="tab" onclick="setFilter('promo', this)">Promocionales</button>
+            </div>
+
+            <ul id="notifications-list" class="notif-list"></ul>
+        </section>
+
+        <!-- MÓDULO 04: PEDIR CONDUCTOR (ESTILO INDRIVE) -->
+        <section class="card full-width" id="ride-request-module">
+            <div class="card-header wrap-header">
+                <div class="title-group">
+                    <span class="module-num">04</span>
+                    <h2>Pedir Conductor • Oferta Directa</h2>
+                </div>
+                <span class="tag tag-mono" id="db-drivers-count">BD: 4 conductores listos</span>
+            </div>
+
+            <div class="ride-layout">
+                <form class="ride-form" onsubmit="requestDriverMatch(event)">
+                    <div class="field-group">
+                        <label for="pickup-input">Punto de recogida</label>
+                        <input id="pickup-input" type="text" value="Parque de la 93, Bogotá" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="dropoff-input">Destino</label>
+                        <input id="dropoff-input" type="text" value="Aeropuerto El Dorado T1" required>
+                    </div>
+                    <div class="ride-row-split">
+                        <div class="field-group">
+                            <label for="fare-input">Tu oferta (COP)</label>
+                            <input id="fare-input" type="number" min="5000" step="500" value="28500" required>
+                        </div>
+                        <div class="field-group">
+                            <label for="category-select">Categoría</label>
+                            <select id="category-select">
+                                <option value="Comfort">Comfort</option>
+                                <option value="XL">XL / Familiar</option>
+                                <option value="Moto">Moto Express</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-lime ride-submit-btn">
+                        Buscar Conductor en BD
+                    </button>
+                </form>
+
+                <div class="matched-panel" id="matched-driver-panel">
+                    <div class="matched-empty" id="matched-empty-state">
+                        <p class="empty-title">Sin viaje activo todavía</p>
+                        <p class="empty-sub">Lanza tu oferta a la izquierda y te traemos un conductor disponible de la base de datos.</p>
+                    </div>
+
+                    <div class="matched-card hidden" id="matched-driver-card">
+                        <div class="matched-top">
+                            <div class="driver-profile compact-profile">
+                                <div class="avatar" id="match-avatar">LM</div>
+                                <div class="driver-details">
+                                    <h3 id="match-name">Luisa Fernanda Mora</h3>
+                                    <p id="match-car">Kia Rio • <span>JKL-456</span></p>
+                                </div>
+                            </div>
+                            <div class="rating-pill" id="match-rating">★ 4.96</div>
+                        </div>
+
+                        <div class="match-meta">
+                            <div>
+                                <span class="t-label">ETA RECOGIDA</span>
+                                <span class="t-val" id="match-eta">3 min (1.1 km)</span>
+                            </div>
+                            <div>
+                                <span class="t-label">TARIFA OFERTADA</span>
+                                <span class="t-val highlight" id="match-fare">$28.500</span>
+                            </div>
+                            <div>
+                                <span class="t-label">ESTADO</span>
+                                <span class="t-val" id="match-status">Aceptó oferta</span>
+                            </div>
+                        </div>
+
+                        <div class="actions-grid">
+                            <button type="button" class="btn btn-lime" onclick="acceptMatchedDriver()">Aceptar Conductor</button>
+                            <button type="button" class="btn btn-glass" onclick="cycleAnotherDriver()">Buscar Otro</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+    </main>
+
+        <!-- CHATBOT FLOTANTE: INDRIVE COPILOTO -->
+    <div class="chatbot-widget">
+        <div class="chat-window hidden" id="chat-window">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <span class="pulse-dot" style="color: var(--lime);"></span>
+                    <div>
+                        <strong>Copiloto IA • Central</strong>
+                        <small>Conectado a telemetría</small>
+                    </div>
+                </div>
+                <button class="chat-close" onclick="toggleChatBot()">✕</button>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <div class="msg bot">
+                    ¡Qué hubo, parcero! Soy el copiloto de la central. Pregúntame por el conductor, el estado de ruta, la tarifa o dime qué acción quieres lanzar.
+                </div>
+            </div>
+
+            <div class="chat-quick-chips">
+                <button type="button" onclick="sendQuickPrompt('¿Quién es el conductor activo?')">Conductor activo</button>
+                <button type="button" onclick="sendQuickPrompt('Estado de seguridad')">Seguridad</button>
+                <button type="button" onclick="sendQuickPrompt('¿Cuánto va la tarifa?')">Tarifa</button>
+                <button type="button" onclick="sendQuickPrompt('Activar auto-piloto')">Auto-Piloto</button>
+            </div>
+
+            <form class="chat-input-bar" onsubmit="handleChatSubmit(event)">
+                <input type="text" id="chat-input" placeholder="Escribe algo a la central..." autocomplete="off">
+                <button type="submit" class="btn btn-lime btn-sm">Enviar</button>
+            </form>
+        </div>
+
+        <button class="chat-fab" id="chat-fab" onclick="toggleChatBot()" title="Abrir Copiloto">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Copiloto</span>
+        </button>
+    </div>
+
+
+    <script src="app.js"></script>
+</body>
+</html>
